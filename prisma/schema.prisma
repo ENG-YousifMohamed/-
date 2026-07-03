@@ -1,0 +1,147 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String   @db.Text
+  price       Float
+  comparePrice Float?
+  images      String[] @db.Text
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  brand       String?
+  stock       Int      @default(0)
+  sizes       Size[]
+  colors      Color[]
+  isFeatured  Boolean  @default(false)
+  isBestSeller Boolean @default(false)
+  isNew       Boolean  @default(false)
+  rating      Float    @default(0)
+  numReviews  Int      @default(0)
+  sku         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  reviews     Review[]
+  orderItems  OrderItem[]
+  wishlists   Wishlist[]
+  
+  @@map("products")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  image       String?
+  parentId    String?
+  parent      Category? @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  products    Product[]
+  order       Int      @default(0)
+  
+  @@map("categories")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  
+  @@map("reviews")
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  orderNumber String   @unique
+  userId      String
+  status      OrderStatus @default(PENDING)
+  total       Float
+  subtotal    Float
+  tax         Float    @default(0)
+  shipping    Float    @default(0)
+  discount    Float    @default(0)
+  shippingAddress Json
+  paymentMethod String
+  paymentId   String?
+  paidAt      DateTime?
+  deliveredAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  items       OrderItem[]
+  
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  size      Size?
+  color     Color?
+  
+  @@map("order_items")
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  products  Product[]
+  
+  @@map("wishlists")
+}
+
+enum Size {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+enum Color {
+  BLACK
+  WHITE
+  RED
+  BLUE
+  GREEN
+  YELLOW
+  ORANGE
+  PURPLE
+  PINK
+  BROWN
+  GRAY
+  NAVY
+  BEIGE
+  GOLD
+  SILVER
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
